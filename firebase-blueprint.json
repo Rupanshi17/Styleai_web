@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile, sizing, style preferences, weather location, and notification settings for a StyleAI user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 100 },
+        "topSize": { "type": "string", "maxLength": 20 },
+        "bottomSize": { "type": "string", "maxLength": 20 },
+        "shoeSize": { "type": "string", "maxLength": 20 },
+        "preferredColors": { "type": "array", "description": "Up to 12 preferred colors" },
+        "fashionStyles": { "type": "array", "description": "Up to 10 style aesthetics" },
+        "preferredOccasions": { "type": "array", "description": "Up to 10 occasions" },
+        "budgetTier": { "type": "string", "enum": ["Thrift & Mindful", "Mid-Range", "Contemporary", "Luxury"] },
+        "planTier": { "type": "string", "enum": ["Studio Free", "Atelier Pro"] },
+        "repetitionLimitDays": { "type": "number" },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "notifyDaily": { "type": "boolean" },
+        "notifyWeather": { "type": "boolean" },
+        "notifyLaundry": { "type": "boolean" },
+        "notifyEvents": { "type": "boolean" },
+        "privacyPublicLookbook": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "city", "budgetTier", "planTier", "repetitionLimitDays", "theme", "notifyDaily", "notifyWeather", "notifyLaundry", "notifyEvents", "privacyPublicLookbook", "createdAt", "updatedAt"]
+    },
+    "WardrobeItem": {
+      "title": "WardrobeItem",
+      "description": "A garment item stored in a user's personal digital wardrobe.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Top", "Bottom", "Dress", "Outerwear", "Footwear", "Accessory"] },
+        "color": { "type": "string", "maxLength": 40 },
+        "secondaryColor": { "type": "string", "maxLength": 40 },
+        "pattern": { "type": "string", "maxLength": 40 },
+        "style": { "type": "string", "maxLength": 50 },
+        "seasons": { "type": "array", "description": "Up to 4 seasons" },
+        "occasions": { "type": "array", "description": "Up to 6 occasions" },
+        "brand": { "type": "string", "maxLength": 80 },
+        "size": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Ready", "In Laundry", "Borrowed"] },
+        "isFavorite": { "type": "boolean" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "imageHash": { "type": "string", "maxLength": 128 },
+        "careNotes": { "type": "string", "maxLength": 300 },
+        "wearCount": { "type": "number" },
+        "lastWornDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "color", "pattern", "style", "seasons", "occasions", "status", "isFavorite", "imageUrl", "wearCount", "createdAt", "updatedAt"]
+    },
+    "Outfit": {
+      "title": "Outfit",
+      "description": "A generated or curated outfit combination composed strictly of wardrobe item IDs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "occasion": { "type": "string", "maxLength": 60 },
+        "season": { "type": "string", "maxLength": 40 },
+        "rationale": { "type": "string", "maxLength": 600 },
+        "colorHarmony": { "type": "string", "maxLength": 200 },
+        "weatherTag": { "type": "string", "maxLength": 80 },
+        "itemIds": { "type": "array", "description": "Up to 10 wardrobe item IDs" },
+        "feedback": { "type": "string", "enum": ["liked", "disliked", "neutral"] },
+        "saved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "occasion", "season", "rationale", "itemIds", "feedback", "saved", "createdAt", "updatedAt"]
+    },
+    "PlannerEvent": {
+      "title": "PlannerEvent",
+      "description": "A scheduled outfit plan on the daily, weekly, or monthly calendar.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "occasion": { "type": "string", "maxLength": 60 },
+        "outfitId": { "type": "string", "maxLength": 128 },
+        "reminderEnabled": { "type": "boolean" },
+        "reminderTime": { "type": "string", "maxLength": 10 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "worn": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "title", "occasion", "outfitId", "reminderEnabled", "worn", "createdAt", "updatedAt"]
+    },
+    "TryOnResult": {
+      "title": "TryOnResult",
+      "description": "A saved virtual try-on generation referencing the uploaded garment image and generated studio model photo.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "garmentItemId": { "type": "string", "maxLength": 128 },
+        "garmentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "garmentImageUrl": { "type": "string", "maxLength": 500 },
+        "resultImageUrl": { "type": "string", "maxLength": 500 },
+        "modelPreset": { "type": "string", "maxLength": 80 },
+        "studioSetting": { "type": "string", "maxLength": 80 },
+        "prompt": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "garmentName", "garmentImageUrl", "resultImageUrl", "modelPreset", "studioSetting", "prompt", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message turn in the user's personal AI fashion assistant conversation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "A user notification or reminder for weather, events, laundry conflicts, or outfit tips.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["weather", "event", "laundry", "suggestion", "plan"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 400 },
+        "read": { "type": "boolean" },
+        "actionView": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "title", "body", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and wardrobe preferences accessible only to the owning user."
+    },
+    "/wardrobeItems/{itemId}": {
+      "schema": { "$ref": "#/entities/WardrobeItem" },
+      "description": "Personal wardrobe garments scoped by ownerId."
+    },
+    "/outfits/{outfitId}": {
+      "schema": { "$ref": "#/entities/Outfit" },
+      "description": "AI-generated and curated outfits scoped by ownerId."
+    },
+    "/plannerEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/PlannerEvent" },
+      "description": "Calendar outfit plans scoped by ownerId."
+    },
+    "/tryOns/{tryOnId}": {
+      "schema": { "$ref": "#/entities/TryOnResult" },
+      "description": "Saved studio virtual try-on renders scoped by ownerId."
+    },
+    "/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "AI Fashion Assistant conversation turns scoped by ownerId."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "In-app notifications and reminders scoped by ownerId."
+    }
+  }
+}

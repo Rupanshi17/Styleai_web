@@ -1,0 +1,6 @@
+{
+  "name": "StyleAI",
+  "description": "AI-powered personal wardrobe assistant, outfit planner, fashion stylist, and virtual try-on studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

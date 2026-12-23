@@ -1,0 +1,351 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isStringBounded(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isStringNonEmpty(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isStringListBounded(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || (val[0] is string && val[0].size() <= 128));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'city', 'budgetTier', 'planTier',
+          'repetitionLimitDays', 'theme', 'notifyDaily', 'notifyWeather',
+          'notifyLaundry', 'notifyEvents', 'privacyPublicLookbook',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'city', 'topSize', 'bottomSize', 'shoeSize',
+          'preferredColors', 'fashionStyles', 'preferredOccasions',
+          'budgetTier', 'planTier', 'repetitionLimitDays', 'theme',
+          'notifyDaily', 'notifyWeather', 'notifyLaundry', 'notifyEvents',
+          'privacyPublicLookbook', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isStringNonEmpty(data.email, 200)
+        && isStringBounded(data.displayName, 100)
+        && isStringBounded(data.city, 100)
+        && (!('topSize' in data) || isStringBounded(data.topSize, 20))
+        && (!('bottomSize' in data) || isStringBounded(data.bottomSize, 20))
+        && (!('shoeSize' in data) || isStringBounded(data.shoeSize, 20))
+        && (!('preferredColors' in data) || isStringListBounded(data.preferredColors, 12))
+        && (!('fashionStyles' in data) || isStringListBounded(data.fashionStyles, 10))
+        && (!('preferredOccasions' in data) || isStringListBounded(data.preferredOccasions, 10))
+        && data.budgetTier in ['Thrift & Mindful', 'Mid-Range', 'Contemporary', 'Luxury']
+        && data.planTier in ['Studio Free', 'Atelier Pro']
+        && data.repetitionLimitDays is number && data.repetitionLimitDays >= 1 && data.repetitionLimitDays <= 60
+        && data.theme in ['light', 'dark']
+        && data.notifyDaily is bool
+        && data.notifyWeather is bool
+        && data.notifyLaundry is bool
+        && data.notifyEvents is bool
+        && data.privacyPublicLookbook is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWardrobeItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'category', 'color', 'pattern', 'style',
+          'seasons', 'occasions', 'status', 'isFavorite', 'imageUrl',
+          'wearCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'category', 'color', 'secondaryColor', 'pattern',
+          'style', 'seasons', 'occasions', 'brand', 'size', 'status',
+          'isFavorite', 'imageUrl', 'imageHash', 'careNotes', 'wearCount',
+          'lastWornDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isStringNonEmpty(data.name, 120)
+        && data.category in ['Top', 'Bottom', 'Dress', 'Outerwear', 'Footwear', 'Accessory']
+        && isStringBounded(data.color, 40)
+        && (!('secondaryColor' in data) || isStringBounded(data.secondaryColor, 40))
+        && isStringBounded(data.pattern, 40)
+        && isStringBounded(data.style, 50)
+        && isStringListBounded(data.seasons, 4)
+        && isStringListBounded(data.occasions, 6)
+        && (!('brand' in data) || isStringBounded(data.brand, 80))
+        && (!('size' in data) || isStringBounded(data.size, 20))
+        && data.status in ['Ready', 'In Laundry', 'Borrowed']
+        && data.isFavorite is bool
+        && isStringNonEmpty(data.imageUrl, 500)
+        && (!('imageHash' in data) || isStringBounded(data.imageHash, 128))
+        && (!('careNotes' in data) || isStringBounded(data.careNotes, 300))
+        && data.wearCount is number && data.wearCount >= 0 && data.wearCount <= 10000
+        && (!('lastWornDate' in data) || isStringBounded(data.lastWornDate, 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOutfit(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'occasion', 'season', 'rationale',
+          'itemIds', 'feedback', 'saved', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'occasion', 'season', 'rationale',
+          'colorHarmony', 'weatherTag', 'itemIds', 'feedback', 'saved',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isStringNonEmpty(data.title, 120)
+        && isStringBounded(data.occasion, 60)
+        && isStringBounded(data.season, 40)
+        && isStringBounded(data.rationale, 600)
+        && (!('colorHarmony' in data) || isStringBounded(data.colorHarmony, 200))
+        && (!('weatherTag' in data) || isStringBounded(data.weatherTag, 80))
+        && isStringListBounded(data.itemIds, 10)
+        && data.feedback in ['liked', 'disliked', 'neutral']
+        && data.saved is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlannerEvent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'title', 'occasion', 'outfitId',
+          'reminderEnabled', 'worn', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'title', 'occasion', 'outfitId',
+          'reminderEnabled', 'reminderTime', 'notes', 'worn',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isStringNonEmpty(data.date, 10)
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isStringNonEmpty(data.title, 120)
+        && isStringBounded(data.occasion, 60)
+        && isStringBounded(data.outfitId, 128)
+        && data.reminderEnabled is bool
+        && (!('reminderTime' in data) || isStringBounded(data.reminderTime, 10))
+        && (!('notes' in data) || isStringBounded(data.notes, 300))
+        && data.worn is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTryOn(data) {
+      return data.keys().hasAll([
+          'ownerId', 'garmentName', 'garmentImageUrl', 'resultImageUrl',
+          'modelPreset', 'studioSetting', 'prompt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'garmentItemId', 'garmentName', 'garmentImageUrl',
+          'resultImageUrl', 'modelPreset', 'studioSetting', 'prompt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && (!('garmentItemId' in data) || isStringBounded(data.garmentItemId, 128))
+        && isStringNonEmpty(data.garmentName, 120)
+        && isStringNonEmpty(data.garmentImageUrl, 500)
+        && isStringNonEmpty(data.resultImageUrl, 500)
+        && isStringBounded(data.modelPreset, 80)
+        && isStringBounded(data.studioSetting, 80)
+        && isStringBounded(data.prompt, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'role', 'content', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.role in ['user', 'assistant']
+        && isStringNonEmpty(data.content, 4000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['ownerId', 'kind', 'title', 'body', 'read', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'title', 'body', 'read', 'actionView', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.kind in ['weather', 'event', 'laundry', 'suggestion', 'plan']
+        && isStringNonEmpty(data.title, 120)
+        && isStringBounded(data.body, 400)
+        && data.read is bool
+        && (!('actionView' in data) || isStringBounded(data.actionView, 40))
+        && data.createdAt is timestamp;
+    }
+
+    // Users (private profile & PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && isOwnerUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isOwnerUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'city', 'topSize', 'bottomSize', 'shoeSize',
+          'preferredColors', 'fashionStyles', 'preferredOccasions',
+          'budgetTier', 'planTier', 'repetitionLimitDays', 'theme',
+          'notifyDaily', 'notifyWeather', 'notifyLaundry', 'notifyEvents',
+          'privacyPublicLookbook', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isOwnerUid(userId);
+    }
+
+    // Wardrobe items
+    match /wardrobeItems/{itemId} {
+      allow get: if isValidId(itemId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(itemId)
+        && isValidWardrobeItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(itemId)
+        && existing().ownerId == request.auth.uid
+        && isValidWardrobeItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'category', 'color', 'secondaryColor', 'pattern', 'style',
+            'seasons', 'occasions', 'brand', 'size', 'status', 'isFavorite',
+            'imageUrl', 'imageHash', 'careNotes', 'wearCount', 'lastWornDate', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerified() && isValidId(itemId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Outfits
+    match /outfits/{outfitId} {
+      allow get: if isValidId(outfitId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(outfitId)
+        && isValidOutfit(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(outfitId)
+        && existing().ownerId == request.auth.uid
+        && isValidOutfit(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'occasion', 'season', 'rationale', 'colorHarmony',
+          'weatherTag', 'itemIds', 'feedback', 'saved', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(outfitId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Planner events
+    match /plannerEvents/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(eventId)
+        && isValidPlannerEvent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(eventId)
+        && existing().ownerId == request.auth.uid
+        && isValidPlannerEvent(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date', 'title', 'occasion', 'outfitId', 'reminderEnabled',
+          'reminderTime', 'notes', 'worn', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(eventId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Virtual try-on gallery
+    match /tryOns/{tryOnId} {
+      allow get: if isValidId(tryOnId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(tryOnId)
+        && isValidTryOn(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(tryOnId)
+        && existing().ownerId == request.auth.uid
+        && isValidTryOn(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'garmentName', 'modelPreset', 'studioSetting', 'prompt', 'resultImageUrl', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(tryOnId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Assistant chat messages (append & delete only)
+    match /chatMessages/{messageId} {
+      allow get: if isValidId(messageId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(messageId)
+        && isValidChatMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(messageId) && existing().ownerId == request.auth.uid;
+    }
+
+    // In-app notifications
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(notifId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(notifId)
+        && existing().ownerId == request.auth.uid
+        && isValidNotification(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isVerified() && isValidId(notifId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
